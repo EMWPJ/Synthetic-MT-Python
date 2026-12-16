@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""XMLSITE 正演场模型读取（ForwardSiteXML schema 等价移植）。
+"""XMLSITE 正演场模型读取。
 
-格式（与 MTDataPro 合成界面互认）:
+格式:
   <Site name="SYN001" X="100.5" Y="30.2">
     <Synthetic>False</Synthetic>
     <Fields frequency="320" isNoise="False">   ← frequency/isNoise 是属性!
@@ -48,7 +48,6 @@ class ForwardSite:
         if self.fields is None:
             self.fields = []
 
-    # —— TForwardSiteHelper 等价（SynthForwardSiteHelper.pas）——
     def get_frequencies(self, noise: bool) -> list:
         return [f.frequency for f in self.fields if f.is_noise == noise]
 
@@ -56,7 +55,7 @@ class ForwardSite:
         return [f.frequency for f in self.fields]
 
     def get_feh(self, noise: bool = False):
-        """返回 (fre, Ex1..Hz2 共 10 组) —— GetFEH 同过滤语义。"""
+        """返回 (fre, Ex1..Hz2 共 10 组)。"""
         rows = [f for f in self.fields if f.is_noise == noise]
         fre = [f.frequency for f in rows]
         cols = [[getattr(f, n) for f in rows] for n in
@@ -64,7 +63,7 @@ class ForwardSite:
         return [fre] + cols
 
     def add_calibration(self, responds):
-        """AddCalibration: 场幅值除 responds（responds=[5 通道][频点] 复数）+ 磁道 4e-7π。
+        """施加标定。场幅值除 responds（responds=[5 通道][频点] 复数）+ 磁道 4e-7π。
 
         E_adc = E/rE、H_adc = H*mu0/rH（mu0 = 4e-7*pi，磁场 A/m -> B 的
         物理换算），处理端乘回即可还原。"""
@@ -104,7 +103,7 @@ class ForwardSite:
 
 
 def _parse_complex(text: str) -> complex:
-    """TComplex.CreateFromXML: "re,im" / "re im"。"""
+    """复数格式 "re,im" / "re im"。"""
     s = text.strip()
     for sep in (',', ' '):
         if sep in s:

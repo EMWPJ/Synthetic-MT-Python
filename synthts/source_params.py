@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""v2 源参数：预设、校验与 L4 schema 冻结（设计 §4.1/§9.5）。
+"""v2 源参数：预设、校验与 L4 schema 冻结。
 
-CLI 参数面克制原则（D3）：仅 -source/-preset/-source-params 三个新参数；
+命令行使用 -source、-preset 和 -source-params。
 其余源参数经 JSON 文件注入（不含 seed/起点——二者属 CLI 与不变量）。
 """
 import json
 import os
 import sys
 
-# 预设表（M2：三层全激活；参数语义见设计 §2.2）
+# 预设表（三层全激活）
 PRESETS = {
     'pure-l1': {'alpha1': 1.0, 'alpha2': 0.0, 'alpha3': 0.0},
     'natural': {'alpha1': 0.01, 'alpha2': 0.99, 'alpha3': 0.0,
@@ -26,15 +26,15 @@ PARAM_SCHEMA = {
     'alpha1': (float, 0.0, 1.0),        # L1 底权重（平均功率份额）
     'alpha2': (float, 0.0, 1.0),        # L2 带突发权重
     'alpha3': (float, 0.0, 1.0),        # L3 事件层权重
-    'band_octave': (float, 1.0 / 3.0, 1.0),   # 带间距（M2）
-    'burst_periods': (float, 10.0, 256.0),    # 平均突发时长（周期数，M2）
-    'burst_len_sigma': (float, 0.25, 1.0),    # 段长 LN σ（ln 单位，M2）
-    'burst_sigma_db': (float, 3.0, 10.0),     # 段增益 LN σ（dB，M2）
-    'common_sigma_db': (float, 0.0, 3.0),     # 跨带公共因子 γ σ（M2，0=关）
-    'event_rate': (float, 0.0, 1e6),          # L3 事件率（次/记录小时，M2）
+    'band_octave': (float, 1.0 / 3.0, 1.0),   # 带间距
+    'burst_periods': (float, 10.0, 256.0),    # 平均突发时长（周期数）
+    'burst_len_sigma': (float, 0.25, 1.0),    # 段长 LN σ（ln 单位）
+    'burst_sigma_db': (float, 3.0, 10.0),     # 段增益 LN σ（dB）
+    'common_sigma_db': (float, 0.0, 3.0),     # 跨带公共因子 γ σ（0=关）
+    'event_rate': (float, 0.0, 1e6),          # L3 事件率（次/记录小时）
     'event_q': (float, 3.0, 100.0),           # L3 Gabor Q
-    'event_sigma_db': (float, 6.0, 15.0),     # L3 事件幅度 LN σ（dB，M2 追加）
-    'schumann': (float, 0.0, 1.0),            # Schumann 谐振谱形（0/1，v2.1）
+    'event_sigma_db': (float, 6.0, 15.0),     # L3 事件幅度 LN σ（dB）
+    'schumann': (float, 0.0, 1.0),            # Schumann 谐振谱形（0/1）
     'diurnal_db': (float, 0.0, 12.0),         # 昼夜调制 dB（0=关；dur≥24h 才生效）
     'l4_level_db': (float, -60.0, 0.0),       # L4 加性噪声水平（相对通道 RMS）
 }
@@ -43,7 +43,7 @@ PARAM_SCHEMA = {
 # 陷波，工频已不在数据中（作者确认）
 _ENUM_PARAMS = {'l4_type': ('none', 'white', 'impulsive')}
 
-# L4 加性噪声层参数 schema（§9.5 冻结；v2.1 已实现 white/impulsive）。
+# L4 加性噪声层参数 schema（支持 white/impulsive）。
 # 工频不建模：实测 Phoenix 数据经仪器前端陷波，工频已不在数据中
 L4_SCHEMA = {
     'type': ('white', 'pink', 'impulsive', 'playback'),
@@ -55,7 +55,7 @@ L4_SCHEMA = {
 
 
 def validate(params):
-    """参数校验（非法组合启动期断言，§6 风险表）。返回归一化 dict。"""
+    """参数校验（非法组合启动期断言）。返回归一化 dict。"""
     if params is None:
         params = {}
     unknown = set(params) - set(PARAM_SCHEMA) - set(_ENUM_PARAMS)

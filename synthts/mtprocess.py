@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""极简 MT 数据处理（参考 MTDataPro 处理链：读 TS → 加窗 FFT → 标定 → 阻抗估计）。
+"""极简 MT 数据处理（处理链：读 TS → 加窗 FFT → 标定 → 阻抗估计）。
 
 处理对象：SynthTS 合成的 Phoenix TS2-TS5 二进制时间序列。流程：
 1. 逐频处理（频率 = 合成频率）：在包含该频率的 TS 文件中选窗数最多的一档，
    取窗口长 = 8 倍信号周期、汉宁窗、非重叠滑窗，对每个通道做单频 DFT
-   X(f) = Σ w[n]·x[n]·e^{-2πi f n/fs}（等价于 MTDataPro 的逐频加窗 FFT 取目标频点）。
-2. 标定：合成时 AddCalibration 做了 E_adc = E/rE、H_adc = H/rH·μ0，
-   此处精确相乘还原物理场（与主工程 FFT 校准"谱除系统响应"同一环节；
+   X(f) = Σ w[n]·x[n]·e^{-2πi f n/fs}（等价于逐频加窗 FFT 取目标频点）。
+2. 标定：合成时使用 E_adc = E/rE、H_adc = H/rH·μ0，
+   此处乘回相应系数还原物理场。
    responds 用与合成相同的 calib.compute_responds（同模式同插值，逐点一致）。
 3. 阻抗估计（最小二乘）：对每个频率，把 N 个窗口的 (Hx,Hy) 作为输入矩阵、
    Ex/Ey 分别作为输出，解复数 LSQ  E = H·Z + ε，Z 行向量 = (H^H H)^{-1} H^H E。
@@ -74,7 +74,7 @@ def read_ts(path):
 
 
 def _kernel(fs, f, n):
-    w = np.hanning(n)                                    # 0.5(1-cos(2πi/(N-1)))，同 MTDataPro HanningWin
+    w = np.hanning(n)                                    # 0.5(1-cos(2πi/(N-1)))
     return w, w * np.exp(-2j * math.pi * f * np.arange(n) / fs)
 
 

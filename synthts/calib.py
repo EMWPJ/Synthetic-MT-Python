@@ -3,12 +3,11 @@
 
 两张内置 CTS 表（同一默认仪器：box 4360 + 线圈 BMT50000/53014/53025，
 资产见 assets/）：
-  CTS_MT  — MT 处理网格 50 频点（band 3/4/5，SysCal_V7.exe 金标输出固化）
-  CTS_AMT — AMT 处理网格 40 频点（band 2-5，syscal_dll 于同网格预计算）
+  CTS_MT  — MT 处理网格 50 频点（band 3/4/5，预计算响应）
+  CTS_AMT — AMT 处理网格 40 频点（band 2-5，预计算响应）
 
-取值方式：稠密 CTS 表（cts_dense，syscal_dll 于稠密网格预计算，存引擎原始 z）
-在 log f 域对 z 的实/虚部线性插值——频率的连续函数，与 MTDataPro 原生 SysCal
-逆向库的平滑连续求值对齐：合成端烤进 counts 的响应与处理端除去的响应在任意
+取值方式：稠密 CTS 表（cts_dense，存储复响应 z）
+在 log f 域对 z 的实部和虚部分别做线性插值。合成和处理端采用相同响应，在任意
 方案网格上逐 bin 一致，无阶梯残差。band2 仅 AMT 表覆盖；band3-5 优先 MT 表
 （MT 合成主用），缺失回落 AMT 表。
 
@@ -16,7 +15,7 @@
 阶梯（`SMOOTH_RESPONDS=False`）已删除——任何情况下都按稠密表平滑插值。
 `SMOOTH_RESPONDS` 常量仅为兼容保留、不再生效。
 
-输出合同（与主工程一致）：responds[ch] = adcFactor * conj(z) / |z|^2，
+输出：responds[ch] = adcFactor * conj(z) / |z|^2，
 adcFactor = 1/2^23。
 """
 import math
@@ -53,12 +52,12 @@ def band_of_freq(f: float) -> int:
     return 5
 
 
-# 数据档采样率 → SysCal 频段（band=1 兜底非标采样率）。
+# 数据档采样率 → 标定频段（band=1 兜底非标采样率）。
 BAND_OF_SR = {24000: 2, 2400: 3, 150: 4, 15: 5}
 
 
 def band_of_sr(sr: float) -> int:
-    """采样率 → SysCal 频段（铁律：band 由数据档采样率决定，勿按频率路由）。"""
+    """采样率 → 标定频段（铁律：band 由数据档采样率决定，勿按频率路由）。"""
     return BAND_OF_SR.get(int(round(float(sr))), 1)
 
 
@@ -77,7 +76,7 @@ _AMT = _parse(CTS_AMT)
 
 
 def transform_cts(z: complex) -> complex:
-    """z(CTS 语义) → adcFactor * conj(z)/|z|^2（InterpolateCTSResponses 输出合同）。"""
+    """z(CTS 语义) → adcFactor * conj(z)/|z|^2。"""
     denom = z.real * z.real + z.imag * z.imag
     if denom < 1e-60:
         denom = 1e-60
@@ -154,8 +153,7 @@ def compute_responds(freqs, band=None):
 
     band=None → [legacy] 按频率值路由（band_of_freq，仅 v1 lines 引擎沿用）；
     band=int → 该频段组内取值（文件采样率路由，现行为）。
-    返回 responds[5][N]；无法覆盖的频率（band 无稠密表）按单位 1E-6/1E-9 常数
-    （主工程 NoCal 语义兜底）。
+    返回 responds[5][N]；无法覆盖的频率（band 无稠密表）按单位 1E-6/1E-9 常数处理。
     """
     out = [[] for _ in range(5)]
     for f in freqs:
@@ -199,7 +197,7 @@ def responds_on_grid(freqs, band=None):
                  + 1j * np.interp(lgb, lgv, vals[c].imag))
             out[c][idx] = [transform_cts(complex(re, im))
                            for re, im in zip(z.real, z.imag)]
-    for c in range(5):                    # 无稠密表的 band：NoCal 语义兜底
+    for c in range(5):                    # 无稠密表的 band：使用默认单位换算
         miss = np.isnan(out[c])
         if miss.any():
             out[c][miss] = 1e-6 if c < 2 else 1e-9

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SynthTS 精简版命令行入口（MT 合成 + RandomSegmentPartiallyWindowed + 内置标定）。
+"""SynthTS 命令行入口（MT/AMT 合成与内置标定）。
 
 用法:
   python -m synthts.cli -model site.XMLSITE -out OUT_DIR
@@ -12,7 +12,7 @@
 
 TBL/CLB/CLC 与标定全部内置，MT 与 AMT 各一套固定组合（同一 4360 仪器，
 采集参数不同；synthts/assets/ 与 synthts/assets/AMT/）——除模型文件外
-零外部依赖。其余八算法、噪声支路与 syscal_dll 引擎已移除。
+无需外部标定文件。
 
 结束时向 stdout 追加一行机器可读摘要：SYNTHTS_SUMMARY {json}
 （仅 stdout，不写入 -log 文件；字段见 README）。
@@ -35,7 +35,7 @@ from .tbl import TBL, from_tdatetime, to_tdatetime
 
 
 def nature_magnetic_amplitude(fre: float) -> float:
-    """FreToTime.NatureMagneticAmplitude（自然磁场幅值 A/m）。"""
+    """自然磁场幅值，单位 A/m。"""
     import math
     a1, b1, c1 = 1.846, 0.3578, -2.302
     a2, b2, c2 = 0.4855, 1.466, -0.6232
@@ -513,7 +513,7 @@ def main(argv=None):
                 % (preset_name, src_params))
             say('  warn  : -periods/-rot 对 noise 源为惰性参数（已忽略）')
         else:
-            say('  source: lines (v1 RandomSegmentPartiallyWindowed)')
+            say('  source: lines (random windowed segments)')
 
         os.makedirs(args.out, exist_ok=True)
         out_files = []                     # 登记全部输出文件，供 JSON 摘要
@@ -602,13 +602,13 @@ def main(argv=None):
         n_bands_info = None
         events_dropped = 0
         if args.source == 'noise':
-            # v2 噪声源：按记录带合成（设计 §3 方案 (a′)）；标定以逐 bin
+            # v2 噪声源：按记录带合成；标定以逐 bin
             # calib 响应折进 T（render_fft.transfer_matrix），不走
             # add_calibration——与 mtprocess 处理端 compute_responds
             # 同口径（稠密 CTS 平滑插值，band 按文件采样率路由）
             noise = NoiseSource(args.seed, src_params)
             plans = render_fft.plan_from_schemas(schemas, btime, etime)
-            # 全局源结构一次抽签（段链/γ/事件跨档共享，v2.1）
+            # 全局源结构一次抽签（段链/γ/事件跨档共享）
             sr_max = max(p.records[0].sample_rate for p in plans.values()
                          if p.records)
             state = noise.prepare(min(sig_all), max(sig_all), dur, sr_max)

@@ -1,4 +1,4 @@
-# SynthTS
+# SynthTS v2.0.2
 
 [English](README.md) · **简体中文** · [安装指南](INSTALL.md) · [测试示例](examples/README.md)
 
@@ -48,6 +48,8 @@ python -m synthts -model examples/mtb.XMLSITE -mode AMT -source lines -dur 120 -
 | `-source lines` | 在指定频率网格上做可控的线谱试验 | `legacy_anchor_frequency` |
 
 `-mode` 决定采集频段，`-source` 决定激励源。噪声引擎按每档记录的实际采样率选择标定响应。与历史实验对比时，请核对摘要中的 `calibration_routing`。用实测 EDI 回放时，合成数据已经包含原测点响应，不能用来独立验证同一批实测数据的处理结果。
+
+**v2.0.2** · 更新文档和命令行示例，默认模板采用合成站名。波形和仪器标定数据保持不变。
 
 **v2.0.1** · 滤波器组在计算对数时跳过零频点，保留其零权重。正频率响应保持不变。运行 `python -W error::RuntimeWarning -m synthts -selftest` 可将数值警告视为错误，严格检查两个引擎。
 

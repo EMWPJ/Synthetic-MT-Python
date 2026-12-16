@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """built-in AMT CTS table (AMT processing grid, 40 freqs, band 2/3/4/5).
-instrument: box 4360 + coils BMT50000/53014/53025; precomputed via syscal_dll
-on Phoenix_MTUA_MTC30_AMT_Octave2 grid (2026-10-21)."""
+instrument: box 4360 + coils BMT50000/53014/53025."""
 # (freq, band, [Ex.re,Ex.im, Ey.re,Ey.im, Hx.re,Hx.im, Hy.re,Hy.im, Hz.re,Hz.im])
 CTS_AMT = [
     (10666.67, 2, [1.092840e+01, -7.110642e+01, 1.879773e+01, -1.014250e+02, -7.947268e+06, -4.430003e+06, -8.141691e+06, -3.624851e+06, -3.052668e+04, -2.473458e+04]),

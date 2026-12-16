@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smtts"
-version = "2.0.1"
+version = "2.0.2"
 description = "Synthetic MT TimeSeries (SMTTS) Python edition: synthesize Phoenix-format MT/AMT time series from XMLSITE forward models with noise and line-spectrum sources, built-in calibration and coherent multi-site batches"
 readme = "README.md"
 license = {text = "GPL-3.0"}

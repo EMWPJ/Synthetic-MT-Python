@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""v2 噪声源引擎：按记录带合成渲染（设计文档 §3，方案 (a′)）。
+"""v2 噪声源引擎：按记录带合成渲染。
 
 架构合同：五通道均为同一对源过程 {P1, P2} 的线性组合
     X_c(t) = Σ_p T_{c,p}(f) · P_p(t)，T = C_{c,p}(f)（log 域插值场指纹）
     × responds_c(f)（稠密 CTS 平滑插值）× μ0（磁道 A/m→B 折算，同 add_calibration）
-禁止 Z=EH⁻¹ 推导路线（§1 原则一）。逐 bin 线性代数 ⇒ E(f_k)=Z(f_k)H(f_k)
-精确（§2.4）。窗口档每记录独立渲染；连续档整轴单记录；记录等长 ⇒ 各档
-bin 网格与 T 每档装配一次、全部记录复用（§3.2）。
+禁止 Z=EH⁻¹ 推导路线。逐 bin 线性代数 ⇒ E(f_k)=Z(f_k)H(f_k)
+精确。窗口档每记录独立渲染；连续档整轴单记录；记录等长 ⇒ 各档
+bin 网格与 T 每档装配一次、全部记录复用。
 """
 import math
 from dataclasses import dataclass, field as dc_field
@@ -28,8 +28,7 @@ class RecordSpec:
 
 @dataclass
 class RecordPlan:
-    """渲染记录计划（设计 §9.4 冻结类型；内置 TBL 为其一种构造器，
-    M4 增"从实测 TS 提取"构造器——变长记录走逐记录 T 装配降级路径）。"""
+    """从内置 TBL 构造的等长渲染记录计划。"""
     name: str
     continuous: bool
     records: list = dc_field(default_factory=list)
@@ -48,7 +47,7 @@ def plan_from_schemas(schemas, btime, etime):
 
 
 def interp_log_complex(anchor_freqs, values, freq_bins):
-    """场指纹 log10(f) 域复线性插值到 bin 网格（唯一插值实现，§3.2 合同）。
+    """场指纹 log10(f) 域复线性插值到 bin 网格（唯一插值实现）。
 
     与 model._interp1 同语义（re/im 分别、端点钳制）；锚点处严格等于原值。
     """
@@ -68,7 +67,7 @@ def transfer_matrix(site, freq_bins, scale=1.0, band=None):
 
     site 为已 nature 归一、未标定的原始场（noise 路径不走 add_calibration：
     标定以逐 bin responds 施加，保持与 mtprocess 处理端一致）。
-    band=文件采样率路由的 SysCal 频段（calib.band_of_sr；铁律：同一频率
+    band=文件采样率路由的 标定频段（calib.band_of_sr；铁律：同一频率
     在不同档经不同滤波链路——None 退回按频率值路由仅配 2026-11-02 前
     旧渲染）。调用方传 record 采样率派生的 band。
     """
@@ -92,7 +91,7 @@ def render_record_source(rng, n, sample_rate, alpha1=1.0):
 
     每样本方差取 fs（而非 1）使各采样档渲染出的物理谱密度一致（TS3∩TS4
     等重叠频段的源相同）——"单位 PSD"按每 Hz 定义。返回两极化 rfft 谱
-    （DC 置零，§3.2）。
+    （DC 置零）。
     """
     amp = math.sqrt(alpha1 * sample_rate)
     P = []
@@ -115,10 +114,10 @@ def render_site(P, T, n):
 
 
 def synthesize_noise(site_list, schema, plan, rng, alpha1=1.0):
-    """渲染一批测点的一个 TS 档（源跨测点逐 bin 共享，§3.1）。
+    """渲染一批测点的一个 TS 档（源跨测点逐 bin 共享）。
 
     返回与 synth.synthetic_sites 同构的 ts dict 列表（write_time_series
-    直接消费）。记录等长假设：T 每档装配一次（§3.5 协议注释）。
+    直接消费）。记录等长假设：T 每档装配一次。
     """
     if not plan.records:
         return [{'name': schema['name'], 'sample_rate': schema['sample_rate'],
@@ -126,7 +125,7 @@ def synthesize_noise(site_list, schema, plan, rng, alpha1=1.0):
                  'channels': [[] for _ in range(5)]} for _ in site_list]
     n0 = plan.records[0].n_samples
     assert all(r.n_samples == n0 for r in plan.records), \
-        'RecordPlan 等长假设不成立（变长记录走 M4 逐记录装配路径）'
+        'RecordPlan 等长假设不成立（同一频段的记录长度须一致）'
     freqs = np.fft.rfftfreq(n0, d=1.0 / plan.records[0].sample_rate)
     band = calib.band_of_sr(plan.records[0].sample_rate)   # 文件采样率路由
     Ts = [transfer_matrix(s, freqs, band=band) for s in site_list]

@@ -108,7 +108,7 @@ def _rp_dat(rows, name='>  Off_Diagonal_Rho_Phase'):
 
 
 def test_rhophase_real_format(tmp_path):
-    """真实 Rho/Phase 格式（ID003 _094.dat 实测）：RHO*/PHS* 独立分量行。"""
+    """Rho/Phase 格式：RHO*/PHS* 独立分量行。"""
     rows = '\n'.join([_rp_rows(1.0E-2, 'S1'), _rp_rows(2.0E-2, 'S1')])
     r = parse_modem_response(_write(tmp_path, _rp_dat(rows), name='rp.dat'))
     assert r.fmt_z == 'rhophase' and r.rhophase

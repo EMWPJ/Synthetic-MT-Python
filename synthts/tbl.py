@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Phoenix TBL 二进制读写（MTDataPro TTBLPackedRecord 逐位等价移植）。
+"""Phoenix TBL 二进制读写（按固定字节布局读写）。
 
 格式（packed 记录 25 字节，typed file 流）:
     Name[0..3]  AnsiChar  4B
@@ -20,14 +20,14 @@ from datetime import datetime, timedelta
 REC_SIZE = 25
 TERMINATOR = b'\x03\x00\x00\x00' + b'\x00' * 21
 
-# Delphi TDateTime 纪元: 1899-12-30
+# TDateTime 纪元: 1899-12-30
 DELPHI_EPOCH = datetime(1899, 12, 30)
 
 
 def to_tdatetime(dt: datetime) -> float:
-    """datetime → Delphi TDateTime（自 1899-12-30 的天数）。
+    """datetime → TDateTime（自 1899-12-30 的天数）。
 
-    与 Delphi EncodeDateTime 同式：整数天 + 毫秒整数/86400000——
+    计算方法为整数天 + 毫秒整数/86400000——
     若用 total_seconds()/86400 一次大除会差 1ULP，经毫秒整数量化
     （_phase_setup 的 deltatime）后放大为 1ms 相位差（RSLPW 对拍定位）。"""
     days = (dt.date() - DELPHI_EPOCH.date()).days
@@ -36,7 +36,7 @@ def to_tdatetime(dt: datetime) -> float:
 
 
 def from_tdatetime(value: float) -> datetime:
-    """Delphi TDateTime → datetime（毫秒精度截断，Delphi 编码本身只到秒）。"""
+    """TDateTime → datetime（毫秒精度截断，记录编码本身只到秒）。"""
     return DELPHI_EPOCH + timedelta(seconds=round(value * 86400.0))
 
 
@@ -48,7 +48,7 @@ class TBLRecord:
 
     @property
     def value(self):
-        """按 Identifier 解码（对应 TTBLPackedRecord.Value）。"""
+        """按 Identifier 解码。"""
         data = self.raw[12:25]
         ident = self.raw[11]
         if ident == 0:
@@ -80,7 +80,7 @@ class TBLRecord:
 
     def set_datetime_value(self, dt: datetime):
         """datetime setter（Identifier=5：[秒,分,时,日,月,年%100,周日码,世纪]）。"""
-        dow = (dt.weekday() + 1) % 7          # Delphi DayOfWeek-1（周日=0）
+        dow = (dt.weekday() + 1) % 7          # DayOfWeek-1（周日=0）
         raw = bytearray(self.raw)
         raw[11] = 5
         raw[12:25] = (bytes([dt.second, dt.minute, dt.hour, dt.day, dt.month,
@@ -101,7 +101,7 @@ def make_string_record(name: str, text: str, identifier: int = 4) -> TBLRecord:
 
 def make_datetime_record(name: str, dt: datetime) -> TBLRecord:
     """构造 datetime(Identifier=5) 记录：[秒,分,时,日,月,年%100,周日码,世纪]。"""
-    dow = (dt.weekday() + 1) % 7          # Delphi DayOfWeek-1（周日=0）
+    dow = (dt.weekday() + 1) % 7          # DayOfWeek-1（周日=0）
     data = bytes([dt.second, dt.minute, dt.hour, dt.day, dt.month,
                   dt.year % 100, dow, dt.year // 100]) + b'\x00' * 5
     raw = (name.encode('ascii', 'replace')[:4].ljust(4, b'\x00') + b'\x00' +
@@ -111,7 +111,7 @@ def make_datetime_record(name: str, dt: datetime) -> TBLRecord:
 
 
 class TBL:
-    """读取后的 TBL：记录列表 + 常用字段访问（等价 TTBLHelper 的 getter 子集）。"""
+    """读取后的 TBL：记录列表 + 常用字段访问。"""
 
     def __init__(self):
         self.records: list[TBLRecord] = []
@@ -132,7 +132,7 @@ class TBL:
         if isinstance(v, str):
             return v
         if isinstance(v, int):
-            return str(v)          # SNUM 等数值记录按字符串读（TBLRecordOf[].Value 字符串语义）
+            return str(v)          # SNUM 等数值记录按字符串读
         return default
 
     def get_int(self, name: str, default: int = 0) -> int:
@@ -148,7 +148,7 @@ class TBL:
             return None
         return r.value if isinstance(r.value, datetime) else None
 
-    # —— CLI 所需字段（记录名与 PhoenixB TTBLHelper 一致）——
+    # —— CLI 所需字段——
     @property
     def snum(self) -> str:
         return self.get_str('SNUM')
@@ -194,7 +194,7 @@ class TBL:
         return self.get_str('FILE')
 
     def set_str_field(self, name: str, value: str):
-        """设置字符串记录值（不存在则追加；等价 TBLRecordOf[name].Value := v）。"""
+        """设置字符串记录值（不存在则追加）。"""
         r = self._first(name)
         if r is None:
             self.records.append(make_string_record(name, value))
@@ -222,11 +222,11 @@ class TBL:
         tbl.file_stem = stem.rsplit('.', 1)[0]
         for off in range(0, len(blob), REC_SIZE):
             raw = blob[off:off + REC_SIZE]
-            if raw[0] == 3:          # 终止/跳过记录（LoadTBL 对 name[0]=#03 Continue）
+            if raw[0] == 3:          # 终止/跳过记录
                 continue
             name = raw[0:4].decode('ascii', 'replace').rstrip('\x00 ')
             tbl.records.append(TBLRecord(raw=raw, name=name, identifier=raw[11]))
-        # LoadTBL 后处理：FILE 记录缺失（或对应文件不存在，CLI 不复刻文件检查）→ = name
+        # 加载后处理：FILE 记录缺失（或对应文件不存在，CLI 不复刻文件检查）→ = name
         if not tbl.tsfilename:
             tbl.set_str_field('FILE', tbl.file_stem)
         return tbl
@@ -238,7 +238,7 @@ class TBL:
             f.write(TERMINATOR)
 
     def save_phoenix(self, out_dir: str, site_name: str, ts_writer) -> str:
-        """等价 TSiteTimeSeriesHelper.SavePhoenix：改 FILE/SITE 记录 + 落 TBL + 各 TS。"""
+        """改 FILE/SITE 记录 + 落 TBL + 各 TS。"""
         out_dir = out_dir.replace('\\', '/')
         if not out_dir.endswith('/'):
             out_dir += '/'

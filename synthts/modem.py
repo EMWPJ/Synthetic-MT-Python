@@ -7,7 +7,7 @@ ModEM 数据/响应文件为逐行 ASCII，每个记录一行：
     1.000000E-03  001  0.0 0.0  -21000.0 19000.0 0.0  ZXY  1.66E+02 1.93E+02 2.0E+15
 
 一个文件可含多个数据段（各段自带 `>` 头行：格式、单位、时间约定、
-周期数/站数），逐段依次排列，例如支持 EM_Fields 的 ModEM的正演文件：
+周期数/站数），逐段依次排列，例如支持 EM_Fields 的 ModEM 的正演文件：
 
     > Full_Impedance              ZXX/ZXY/ZYX/ZYY（复数）
     > Full_Vertical_Components    TX/TY 倾子（复数；原版名 TZX/TZY）
@@ -56,7 +56,7 @@ _F_COMPS = ('EPOLEX', 'EPOLEY', 'EPOLHX', 'EPOLHY', 'EPOLHZ',
 
 # 段名匹配按归一化（去空格/下划线）子串：接住 Full_Impedance / RhoPhase /
 # Rho_Phase / Off_Diagonal_Rho_Phase / Imp_Tipper / Full_Vertical_Components
-# / EM_Fields 等真实拼写（实测 ID003 集群响应为 Off_Diagonal_Rho_Phase）
+# / EM_Fields 等真实拼写（如 Off_Diagonal_Rho_Phase）
 _SECTION_TYPES = (('fullimpedance', 'full_impedance'),
                   ('rhophase', 'rhophase'),
                   ('imptipper', 'imp_tipper'),
@@ -384,7 +384,7 @@ def write_modem_sites(sites, out_dir):
 
 # ── EM_Fields 占位段补充（改版 ModEM 正演的前置准备）─────────────────────
 #
-# 常规 ModEM 的 dat 只有阻抗/倾子段；支持 EM_Fields 的 ModEM约定：在数据文件
+# 常规 ModEM 的 dat 只有阻抗/倾子段；支持 EM_Fields 的 ModEM 约定：在数据文件
 # 末尾追加一个 `> EM_Fields` 段，每 (周期, 测站) 一组 EPolEx..BPolHz 十行、
 # 初值 0、误差列 2.0E+15（inversion 忽略量），正演后程序把单位 X/Y 极化
 # 入射场的各站响应原位回填（COMMEMI3D-2A 例子即此结构）。本函数按源文件

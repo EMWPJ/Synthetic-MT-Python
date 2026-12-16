@@ -1,3 +1,3 @@
 # -*- coding: utf-8 -*-
-"""SynthTS —— Phoenix 合成时间序列纯 Python 版（SynthTSCLI 的翻译，零 Delphi 依赖）。"""
-__version__ = '2.0.1'
+"""SynthTS 生成带仪器标定的 Phoenix 格式 MT 和 AMT 时间序列。"""
+__version__ = '2.0.2'

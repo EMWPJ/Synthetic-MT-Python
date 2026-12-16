@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-BAND_REF_FREQ = 1.0      # 带网格基准（设计 §2.2，全档共享）
+BAND_REF_FREQ = 1.0      # 带网格基准（全档共享）
 BAND_OCTAVE = 0.5        # 带间距（倍频程）
 
 

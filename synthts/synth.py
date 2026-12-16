@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
-"""合成核心：RandomSegmentPartiallyWindowed 单算法 + MT/AMT schema + 同源批量合成。
+"""合成核心：随机分段加窗 + MT/AMT schema + 同源批量合成。
 
-自 Delphi 移植而来，但不再追求与 MTDataPro 逐位一致——验收标准为"合成数据
-经 mtprocess 处理后与理论阻抗一致"。
+验收时比较 mtprocess 恢复的阻抗与理论阻抗。
 
 **同源批量**：随机性全部集中在"源场方案"(scenario)——每频点两极化的随机
 分段(段长/幅值/相位)，与测点场无关。先对一批测点统一抽签一次，再逐测点用
@@ -253,7 +252,7 @@ def _rotate_fields(f10, rot):
 
 
 def build_schemas(tbl, mode, periods, scale):
-    """构建 TS 档 schema（频段界与分段参数沿用 MTDataPro 约定）。
+    """构建 TS 档 schema（频段界与分段参数沿用原有约定）。
 
     MT -> TS3/TS4/TS5；AMT -> TS2/TS3/TS4（TS4 连续档）。
     """

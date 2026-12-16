@@ -1,4 +1,4 @@
-# SynthTS
+# SynthTS v2.0.2
 
 **English** · [简体中文](README.zh-CN.md) · [Installation](INSTALL.md) · [Examples](examples/README.md)
 
@@ -48,6 +48,8 @@ Each example produces five files. The short records are suitable for validating 
 | `-source lines` | Controlled tests on a discrete frequency grid | `legacy_anchor_frequency` |
 
 The mode (`MT` or `AMT`) selects the acquisition bands. The source controls how the excitation is synthesized. Noise calibration follows the sample rate of each recorded band. Check `calibration_routing` when comparing older experiments. An EDI replay uses measured responses, so it cannot independently validate an estimator on the same measurements.
+
+**v2.0.2** · Cleaned documentation and CLI examples. Default templates now use a synthetic station name. Waveforms and calibration data are unchanged.
 
 **v2.0.1** · The filter bank assigns zero weight to the DC bin without taking its logarithm. The positive-frequency response is unchanged. To check both engines with numerical warnings treated as errors, run `python -W error::RuntimeWarning -m synthts -selftest`.
 

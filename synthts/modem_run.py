@@ -5,8 +5,7 @@
   1. 解析 dat 的 (周期, 测站) 清单，按 -stations/-max-periods 取子集；
   2. add_em_fields 补 EM_Fields 占位段（synthts.modem）；
   3. 模型/数据拷入**短 ASCII 工作目录**再调改版 exe —— exe 命令行缓冲
-     装不下长中文路径（参数截断 → No input model parametrization，实测
-     ID005 中文路径必败、同文件 ASCII 拷贝成功）；
+     装不下长中文路径（参数截断 → No input model parametrization）；
   4. `-F model prepped.dat resp.dat fields.E par` 正演，回填场值；
   5. 响应 → XMLSITE 测点（sites_from_response，SI/直通口径）。
 
@@ -134,8 +133,7 @@ def _work_dir():
     if not base.isascii() or len(base) > _WORK_PATH_LIMIT - 20:
         raise ValueError(
             '临时目录不适合 ModEM exe（需 ASCII 且较短）: %r\n'
-            '  请设置 SYNTHTS_MODEM_WORK 指向短 ASCII 目录'
-            '（如 D:\\modem_work）' % base)
+            '  请设置 SYNTHTS_MODEM_WORK 指向短 ASCII 目录' % base)
     d = tempfile.mkdtemp(prefix='st_modem_', dir=base)
     if len(d) > _WORK_PATH_LIMIT:
         raise ValueError('工作目录过长（exe 命令行会截断）: %r\n'

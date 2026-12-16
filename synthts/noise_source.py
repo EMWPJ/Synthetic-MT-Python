@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """v2 三层源（L1/L2/L3 + 可选谱形/昼夜调制/L4 加性噪声）。
 
-**跨档共享源结构**（v2.1，科学文档 §8 局限①修复）：L2 包络段链、γ 公共
+**跨档共享源结构**：L2 包络段链、γ 公共
 因子与 L3 事件提升为**全局 rng 流**（SeedSequence 顶层派生，按带/极化键
 控）——突发时刻与事件在所有采样档是同一物理实现；带限载波白噪仍按
 "schema×记录"独立抽签（同一连续过程的独立离散采样，间隙≫带相关时间时
-统计等价，§3.3）。rng 层级：
+统计等价）。rng 层级：
 
     SeedSequence(seed)
      ├─ env   → 段链（带×极化）/ γ / 事件（全局时间轴，全档共享）
@@ -24,8 +24,8 @@ from . import bands as bands_mod
 from . import calib, render_fft
 
 LN_OF_DB = 8.685889638065035      # 10/ln(10)：dB ↔ ln 换算
-MIN_BURST_PERIODS = 10.0          # 段长下限（§2.5 谱展宽守卫）
-CROSSFADE_PERIODS = 16.0          # 段间升余弦过渡宽（§2.1）
+MIN_BURST_PERIODS = 10.0          # 段长下限（限制谱展宽）
+CROSSFADE_PERIODS = 16.0          # 段间升余弦过渡宽
 DIURNAL_PERIOD_S = 86400.0        # 昼夜调制周期
 # 计数固定增益（v2.2）：标准 demo 配置（-scale 10）渲染峰值 ~15.9k 计数，
 # ×256 ≈ 4.07M = 24bit 半量程——量化 SNR 提升 48dB 且不削顶
@@ -168,7 +168,7 @@ def add_l4_noise(X, rng, fs, t_axis, l4_type, level_db):
 
 
 class NoiseSource:
-    """三层噪声源 + 可选谱形/昼夜调制/L4 加性噪声（设计 §2.1）。"""
+    """三层噪声源 + 可选谱形/昼夜调制/L4 加性噪声。"""
 
     def __init__(self, seed, params):
         self.seed = int(seed)
@@ -192,7 +192,7 @@ class NoiseSource:
         self._eg2 = math.exp(2.0 * _db_to_ln(self.burst_sigma_db) ** 2) \
             * math.exp(2.0 * _db_to_ln(self.gamma_sigma_db) ** 2)
 
-    # ── 全局源结构（跨档共享：段链/γ/事件，v2.1）────────────────────────
+    # ── 全局源结构（跨档共享：段链/γ/事件）────────────────────────
     def prepare(self, model_f_lo, model_f_hi, dur_s, sr_max):
         """一次抽签全局源结构；各档渲染共享（突发时刻/事件跨档一致）。"""
         ss = np.random.SeedSequence(self.seed)
@@ -242,7 +242,7 @@ class NoiseSource:
             return empty, {'n_bands': 0, 'events': 0, 'events_dropped': 0}
         n0 = plan.records[0].n_samples
         assert all(r.n_samples == n0 for r in plan.records), \
-            'RecordPlan 等长假设不成立（变长记录走 M4 逐记录装配路径）'
+            'RecordPlan 等长假设不成立（同一频段的记录长度须一致）'
         sr0 = plan.records[0].sample_rate
         freqs = np.fft.rfftfreq(n0, d=1.0 / sr0)
         df = sr0 / n0
@@ -255,7 +255,7 @@ class NoiseSource:
         seg_chains = state['chains']
         gamma_arr = state['gamma']
 
-        # 昼夜调制门控：dur<24h 不启用（设计 §2.7 R1 修正）
+        # 昼夜调制门控：dur<24h 不启用
         diurnal_on = self.diurnal_db > 0 and dur_s >= DIURNAL_PERIOD_S
         shape = schumann_shape(freqs) if self.schumann > 0 else None
 
@@ -277,7 +277,7 @@ class NoiseSource:
             if self.alpha2 > 0 and centers:
                 gref = sample_chain(gamma_arr[0], gamma_arr[1], t_axis, 0.0) \
                     if gamma_arr is not None else None
-                # 带间共享同一白噪（相干带合成，v2.1）：交点处两带成分
+                # 带间共享同一白噪（相干带合成）：交点处两带成分
                 # 完全相干，混合平滑——独立实现会使带交点 bin 的有效 Z
                 # 随两带突发权重随机摆动（曾致带交点 bin ~12% 偏差）
                 for fc in centers:
