@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """极简 MT 数据处理（参考 MTDataPro 处理链：读 TS → 加窗 FFT → 标定 → 阻抗估计）。
 
-处理对象：SynthTSPy 合成的 Phoenix TS2-TS5 二进制时间序列。流程：
+处理对象：SynthTS 合成的 Phoenix TS2-TS5 二进制时间序列。流程：
 1. 逐频处理（频率 = 合成频率）：在包含该频率的 TS 文件中选窗数最多的一档，
    取窗口长 = 8 倍信号周期、汉宁窗、非重叠滑窗，对每个通道做单频 DFT
    X(f) = Σ w[n]·x[n]·e^{-2πi f n/fs}（等价于 MTDataPro 的逐频加窗 FFT 取目标频点）。
@@ -27,7 +27,7 @@ from .render_fft import interp_log_complex
 
 MU0 = 4e-7 * math.pi
 
-# 合成 schema 的各档频段与采样率（SynthTSPy.synth.build_schemas）
+# 合成 schema 的各档频段与采样率（SynthTS.synth.build_schemas）
 TS_SPEC = {
     'TS2': (10.0, 12000.0, 24000),
     'TS3': (1.0, 1200.0, 2400),

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """ModEM 全流程一键编排：三维模型 + 常规 dat → 合成测点（XMLSITE）。
 
-流程（SKILL 任务 8）：
+流程：
   1. 解析 dat 的 (周期, 测站) 清单，按 -stations/-max-periods 取子集；
   2. add_em_fields 补 EM_Fields 占位段（synthts.modem）；
   3. 模型/数据拷入**短 ASCII 工作目录**再调改版 exe —— exe 命令行缓冲

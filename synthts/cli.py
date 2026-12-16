@@ -15,7 +15,7 @@ TBL/CLB/CLC 与标定全部内置，MT 与 AMT 各一套固定组合（同一 43
 零外部依赖。其余八算法、噪声支路与 syscal_dll 引擎已移除。
 
 结束时向 stdout 追加一行机器可读摘要：SYNTHTS_SUMMARY {json}
-（仅 stdout，不写入 -log 文件；字段见 README/SKILL）。
+（仅 stdout，不写入 -log 文件；字段见 README）。
 """
 import argparse
 import glob
@@ -67,7 +67,7 @@ def parse_args(argv=None):
                '  synthts -modem-run model.modem data.dat -out out1 '
                '-modem-exe ModEM.exe -max-periods 8 -dur 3600\n'
                '  synthts -modem response.dat -out sites/\n'
-               '  synthts -edi JHMT03SB.EDI -out sites2/ -dense 4\n'
+               '  synthts -edi STATION.EDI -out sites2/ -dense 4\n'
                '  synthts -qc out_mta            # 对合成输出目录出 QC 图\n'
                '  synthts -info && synthts -selftest\n'
                '机器可读摘要：stdout 最后一行 SYNTHTS_SUMMARY {json}',
@@ -158,7 +158,7 @@ def _run_modem_run(args, say, t0):
         raise ValueError('-out <目录> 必填（测点 XMLSITE 与 TS 都写到这里）')
     if not args.modem_exe:
         raise ValueError('-modem-run 需要 -modem-exe <改版 ModEM exe 路径>'
-                         '（EMWPJ 仓库 ModEM.exe，支持 EM_Fields 回填）')
+                         '（需要支持 EM_Fields 回填）')
     model, dat = args.modem_run
     say('SynthTS(Python) — ModEM 一键：模型 + 常规 dat → 正演 → 测点 → 时序')
     say('  model : %s' % model)
@@ -279,7 +279,7 @@ def _run_info(say):
                    kind))
     say('  体积 : MT ≈ 250 MB/天/站；AMT(TS2 24kHz) ≈ 430 MB/小时/站')
     say('  自检 : synthts -selftest（双引擎微型合成 + 锚点回验，约 1 分钟）')
-    say('  详情 : synthts -h / SKILL.md / AGENTS.md')
+    say('  详情 : synthts -h / README.md')
     return 0
 
 
@@ -613,8 +613,8 @@ def main(argv=None):
                          if p.records)
             state = noise.prepare(min(sig_all), max(sig_all), dur, sr_max)
             children = noise.schema_children([p.name for p in plans.values()])
-            rec0 = next((r for p in plans.values() for r in p.records), None)
-            t0_rec = rec0.begin if rec0 is not None else btime
+            # Delayed TS3 (MT) and TS2 (AMT) share the continuous station clock.
+            t0_rec = btime
             record_wins = []
             for plan in plans.values():
                 for r in plan.records:
@@ -628,7 +628,7 @@ def main(argv=None):
                 plan = plans[schema['name']]
                 ts_list, info = noise.render_schema(
                     [site for _, site in sites], schema, plan,
-                    children[schema['name']], state, dur, record_wins)
+                    children[schema['name']], state, dur, record_wins, source_begin=t0_rec)
                 n_bands_info[schema['name']] = info['n_bands']
                 events_dropped = info['events_dropped']
                 for k, ts in enumerate(ts_list):
@@ -684,6 +684,8 @@ def main(argv=None):
             'out_dir': os.path.abspath(args.out),
             'files': out_files, 'n_files': len(out_files),
             'source': args.source,
+            'calibration_routing': ('acquisition_sample_rate' if args.source == 'noise'
+                                    else 'legacy_anchor_frequency'),
             'preset': preset_name,
             'source_params': src_params,
             'n_bands': n_bands_info,
@@ -708,7 +710,7 @@ def main(argv=None):
 
 
 def _error_hints(e):
-    """按异常类型/内容给出可操作提示（详细错误信息约定，AGENTS.md）。"""
+    """按异常类型/内容给出可操作提示。"""
     hints = []
     if isinstance(e, FileNotFoundError):
         hints.append('文件不存在——检查路径拼写；含中文/超长路径对部分外部'

@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-"""稠密 CTS 表（tools/gen_dense_cts.py 生成——syscal_native
-直接求值，responds 语义 adcFactor*conj(z)/|z|^2，勿手改）。
+"""稠密 CTS 表（预计算，responds 语义 adcFactor*conj(z)/|z|^2，勿手改）。
 
 行 = (freq_hz, band, [re, im] x 5 通道 Ex,Ey,Hx,Hy,Hz)；
 每 band 全计划覆盖（渲染按文件采样率路由，见 calib.band_of_sr）：

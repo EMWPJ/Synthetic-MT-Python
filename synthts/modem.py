@@ -7,7 +7,7 @@ ModEM 数据/响应文件为逐行 ASCII，每个记录一行：
     1.000000E-03  001  0.0 0.0  -21000.0 19000.0 0.0  ZXY  1.66E+02 1.93E+02 2.0E+15
 
 一个文件可含多个数据段（各段自带 `>` 头行：格式、单位、时间约定、
-周期数/站数），逐段依次排列，例如改版 ModEM（EMWPJ）的正演文件：
+周期数/站数），逐段依次排列，例如支持 EM_Fields 的 ModEM的正演文件：
 
     > Full_Impedance              ZXX/ZXY/ZYX/ZYY（复数）
     > Full_Vertical_Components    TX/TY 倾子（复数；原版名 TZX/TZY）
@@ -19,19 +19,19 @@ ModEM 数据/响应文件为逐行 ASCII，每个记录一行：
 归一化空格与下划线）的阻抗为 RHOXX/PHSXX..RHOYY/PHSYX 独立分量行
 （每行单值 + 误差列，ModEM 默认仅离对角 RHOXY/PHSXY/RHOYX/PHSYX），
 按 |Z|=sqrt(ωμ0·ρa)·e^{iφ} 重建（已是 SI）；缺省对角置 0（离对角
-标准输出的既定实践，与 jh_fp_modem 转换一致）。
+标准输出的既定实践）。
 
-测点构造（与 snrinv/edi.site_from_edi、tools/jianghan_modem_fp 同构）：
+测点构造：
   有非零场值分量 → 直接取 10 复数（fields 路径）；
   否则 → H1=(1,0)/H2=(0,1) 单位极化基，E=Z·H，Hz=T·H（impedance 路径）。
 
-约定对齐（AGENTS.md 电道合同）：
+约定对齐：
   - 相位口径实测（COMMEMI3D-2A 正演例）：ModEM 输出的 ZYX 相位
     −131.4°≡+48.6°，与场值段完全一致——即 +45° 型显示口径，与
     XMLSITE（layered_impedance，e^{−iωt}）和 EDI 相同，默认直通不
     共轭；仅当段头明写 exp(-i 时才共轭（conjugate='auto'）。
   - 单位默认换算到 SI：阻抗 [mV/km]/[nT]→(V/m)/(A/m) ×1e-6/(1e-9/μ0)，
-    与 snrinv/edi.to_si 同式。**EM_Fields 段实为 SI：E [V/m]，H 是磁通
+    **EM_Fields 段实为 SI：E [V/m]，H 是磁通
     密度 B [T]**（实测 COMMEMI 例子：由场值重建的 Z=E·H⁻¹ 与阻抗段
     SI 值在长周期一致到 1e-6~1e-7；段头 [mV/km]/[nT] 是照抄阻抗段的
     摆设）——换算为 E 直通、H×1/μ0 → A/m。raw 保留文件原单位。
@@ -234,7 +234,7 @@ def _impedance_rows(resp, key, to_si):
         if resp.rhophase:
             # RHO*/PHS* 独立分量行 → Z = sqrt(ωμ0·ρa)·e^{iφ}（已是 SI）。
             # 离对角齐备才有效；缺省对角置 0（ModEM 默认离对角输出的
-            # 既定实践，与 jh_fp_modem 转换一致）
+            # 既定实践）
             if not all(('RHO' + ij) in d and ('PHS' + ij) in d
                        for ij in ('XY', 'YX')):
                 continue
@@ -307,7 +307,7 @@ def sites_from_response(resp, to_si=True, conjugate='auto'):
                             resp.stations[code].index((x, y)) + 1)
         site = ForwardSite()
         site.name = name
-        site.x, site.y = lon, lat      # 与 jh_fp_modem 同口径：X=经度 Y=纬度
+        site.x, site.y = lon, lat      # X=经度 Y=纬度
         built = 0
         rows = resp.data.get(key, {})
         st_fields = any(v != 0 for (p, c), v in rows.items() if c in _F_COMPS)
@@ -384,7 +384,7 @@ def write_modem_sites(sites, out_dir):
 
 # ── EM_Fields 占位段补充（改版 ModEM 正演的前置准备）─────────────────────
 #
-# 常规 ModEM 的 dat 只有阻抗/倾子段；改版 ModEM（EMWPJ）约定：在数据文件
+# 常规 ModEM 的 dat 只有阻抗/倾子段；支持 EM_Fields 的 ModEM约定：在数据文件
 # 末尾追加一个 `> EM_Fields` 段，每 (周期, 测站) 一组 EPolEx..BPolHz 十行、
 # 初值 0、误差列 2.0E+15（inversion 忽略量），正演后程序把单位 X/Y 极化
 # 入射场的各站响应原位回填（COMMEMI3D-2A 例子即此结构）。本函数按源文件

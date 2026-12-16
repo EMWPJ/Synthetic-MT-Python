@@ -25,6 +25,10 @@ def test_selftest(capsys):
             if ln.startswith('SYNTHTS_SUMMARY ')][-1]
     j = json.loads(line[len('SYNTHTS_SUMMARY '):])
     assert j['action'] == 'selftest' and j['passed'] is True
+    jobs = [json.loads(row.split(' ', 1)[1]) for row in out.splitlines()
+            if row.startswith('SYNTHTS_SUMMARY ')]
+    routes = {job['source']: job['calibration_routing'] for job in jobs if 'source' in job}
+    assert routes == {'lines': 'legacy_anchor_frequency', 'noise': 'acquisition_sample_rate'}
 
 
 def test_mode_exclusive_error(capsys):

@@ -21,7 +21,7 @@ import math
 import numpy as np
 
 from . import bands as bands_mod
-from . import render_fft
+from . import calib, render_fft
 
 LN_OF_DB = 8.685889638065035      # 10/ln(10)：dB ↔ ln 换算
 MIN_BURST_PERIODS = 10.0          # 段长下限（§2.5 谱展宽守卫）
@@ -232,7 +232,7 @@ class NoiseSource:
         return dict(zip(names, ss.spawn(len(names))))
 
     def render_schema(self, site_list, schema, plan, schema_seq, state,
-                      dur_s, record_wins):
+                      dur_s, record_wins, *, source_begin=None):
         """渲染一个 TS 档。返回 (ts_list, info)。"""
         if not plan.records:
             empty = [{'name': schema['name'],
@@ -246,7 +246,7 @@ class NoiseSource:
         sr0 = plan.records[0].sample_rate
         freqs = np.fft.rfftfreq(n0, d=1.0 / sr0)
         df = sr0 / n0
-        t_begin = plan.records[0].begin
+        t_begin = plan.records[0].begin if source_begin is None else source_begin
         rng_noise = np.random.default_rng(schema_seq)
         rng_l4 = np.random.default_rng(state['l4_seq'])
 
@@ -259,7 +259,9 @@ class NoiseSource:
         diurnal_on = self.diurnal_db > 0 and dur_s >= DIURNAL_PERIOD_S
         shape = schumann_shape(freqs) if self.schumann > 0 else None
 
-        Ts = [render_fft.transfer_matrix(s, freqs) for s in site_list]
+        # Match the physical acquisition chain used by the processing twin.
+        band = calib.band_of_sr(sr0)
+        Ts = [render_fft.transfer_matrix(s, freqs, band=band) for s in site_list]
         amp_l1 = math.sqrt(self.alpha1 * sr0)
         amp_l2 = math.sqrt(self.alpha2 * sr0 / self._eg2)
         a_ref_ev = math.sqrt(self.alpha3 * sr0)

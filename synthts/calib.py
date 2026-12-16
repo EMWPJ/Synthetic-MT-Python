@@ -39,11 +39,9 @@ ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 def band_of_freq(f: float) -> int:
     """[legacy] 按频率值派生 band（>400→2, >8→3, >0.8→4, else 5）。
 
-    2026-11-03 起渲染/处理一律按**文件采样率**路由（band_of_sr，与
-    MTDataPro GetFreBands/mtproc phoenix/mt_calib.band_of_sr 同合同——
+    2026-11-03 起渲染/处理一律按**文件采样率**路由（band_of_sr，
     同一频率在不同档经不同滤波链路，按频率路由曾致 TS5 的 0.8–7.5 Hz
-    bins 烤入 band4 响应而处理端按 band5 去标定，7 Hz 处差 70×，见
-    docs/parity_mtproc_phoenix_a0caf41.md）。本函数仅存留给 cts 快照
+    bins 烤入 band4 响应而处理端按 band5 去标定，7 Hz 处差 70×）。本函数仅存留给 cts 快照
     legacy 口径与测试对照。
     """
     if f > 400:
@@ -55,8 +53,7 @@ def band_of_freq(f: float) -> int:
     return 5
 
 
-# 数据档采样率 → SysCal 频段（与 mt_calib.band_of_sr / MTDataPro
-# GetFreBands 同合同；band=1 兜底非标采样率）。
+# 数据档采样率 → SysCal 频段（band=1 兜底非标采样率）。
 BAND_OF_SR = {24000: 2, 2400: 3, 150: 4, 15: 5}
 
 

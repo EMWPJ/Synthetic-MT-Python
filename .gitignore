@@ -1,74 +1,39 @@
-# Python
+# Python environments and build output
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
-venv/
-ENV/
-env/
-.venv
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# Jupyter
-.ipynb_checkpoints/
-*.ipynb
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Output
-output/
-plot_out/
-mt_e2e_out/
-*.png
-*.pdf
-*.npy
-*.npz
-
-# Worktrees
-.worktrees/
-worktrees/
-
-# Test
+build/
+dist/
 .pytest_cache/
 .coverage
 htmlcov/
-
-# 合成/实验数据输出（可用 tools 脚本再生）
-run48h/
-syn06h*/
-syn24h/
-syn1h_coh/
-lt14d/
-demo_v22*/
-diag_tmp/
-*.log
-mt_e2e_out_lines/
-mt_e2e_out_noise/
-plot_out_amt/
-amt_probe/
+.mypy_cache/
+.ruff_cache/
+# Local runs and station records
+/runs/
+/out/
+/example-*/
+*.TS[2-5]
+*.ts[2-5]
+*.TBL
+*.tbl
+*.CLB
+*.CLC
+*.EDI
+*.edi
+*.XMLSITE
+*.xmlsite
+!synthts/assets/**/*.TBL
+!synthts/assets/**/*.CLB
+!synthts/assets/**/*.CLC
+!examples/mta.XMLSITE
+!examples/mtb.XMLSITE
+# Machine-local settings
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
