@@ -30,7 +30,12 @@ def band_centers(f_lo, f_hi, spacing=BAND_OCTAVE, ref=BAND_REF_FREQ):
 def band_amplitude(freqs, f_b, spacing=BAND_OCTAVE):
     """带 b 的幅度掩模 A_b(f)（平坦 1 / 升余弦过渡 / 0）。"""
     f = np.asarray(freqs, dtype=float)
-    u = np.abs(np.log2(f / f_b))
+    # DC is outside every log-frequency band. Leave its distance infinite
+    # so it receives zero weight without ever evaluating log2(0).
+    ratio = f / f_b
+    u = np.full_like(ratio, np.inf)
+    np.log2(ratio, out=u, where=ratio != 0)
+    np.abs(u, out=u)
     flat, edge = 0.25 * spacing, 0.75 * spacing
     a = np.zeros_like(f)
     m = u <= flat
@@ -43,7 +48,13 @@ def band_amplitude(freqs, f_b, spacing=BAND_OCTAVE):
 def power_complementarity_error(freqs, spacing=BAND_OCTAVE):
     """Σ_b|A_b|² 与 1 的最大偏差（网格完备处的自检；边缘截断区除外）。"""
     f = np.asarray(freqs, dtype=float)
+    # Power complementarity applies only to the positive-frequency grid.
+    f = f[f > 0]
+    if not f.size:
+        return 0.0
     centers = band_centers(f.min(), f.max(), spacing)
+    if not centers:
+        return 0.0
     total = np.zeros_like(f)
     for f_b in centers:
         total += band_amplitude(f, f_b, spacing) ** 2

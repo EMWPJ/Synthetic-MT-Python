@@ -49,7 +49,7 @@ python -m synthts -model examples/mtb.XMLSITE -mode AMT -source lines -dur 120 -
 
 `-mode` 决定采集频段，`-source` 决定激励源。噪声引擎按每档记录的实际采样率选择标定响应。与历史实验对比时，请核对摘要中的 `calibration_routing`。用实测 EDI 回放时，合成数据已经包含原测点响应，不能用来独立验证同一批实测数据的处理结果。
 
-部分 NumPy 环境会在零频点提示 `divide by zero encountered in log2`。该频点的带掩模权重为零。请结合最终通过状态和进程退出码判断结果。
+**v2.0.1** · 滤波器组在计算对数时跳过零频点，保留其零权重。正频率响应保持不变。运行 `python -W error::RuntimeWarning -m synthts -selftest` 可将数值警告视为错误，严格检查两个引擎。
 
 ## 运行测试
 

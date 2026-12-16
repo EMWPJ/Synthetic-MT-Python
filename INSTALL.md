@@ -6,6 +6,19 @@ Use Git and Python 3.10 or newer. The commands below install SynthTS from this c
 
 准备 Git 和 Python 3.10 或更高版本。以下命令从本次克隆的源码安装。运行时依赖 NumPy，`dev` 选项额外安装 pytest 和 Matplotlib，用于测试和绘图。
 
+## Install a release wheel · 安装发行包
+
+For the command-line program, download `smtts-2.0.1-py3-none-any.whl` and `SHA256SUMS` from [v2.0.1](https://github.com/EMWPJ/Synthetic-MT-Python/releases/tag/v2.0.1). Check the SHA-256 digest, activate a clean environment as shown in step 2, and run these commands in the download directory.
+
+只需运行命令行程序时，可从上述发布页下载 wheel 和校验清单。核对 SHA-256 后，按第 2 步创建并激活独立环境，在下载目录运行以下命令。
+
+```sh
+python -m pip install ./smtts-2.0.1-py3-none-any.whl
+python -W error::RuntimeWarning -m synthts -selftest
+```
+
+For the example models and test suite, use the source archive or follow steps 1–4 below. 如需示例模型和完整测试，请下载源码包，或按以下步骤克隆并安装。
+
 ## 1. Clone · 克隆
 
 ```sh
